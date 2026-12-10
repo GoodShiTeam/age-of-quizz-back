@@ -25,9 +25,11 @@ import goodshi.ageofquizz.enums.RoleEnum;
 import goodshi.ageofquizz.event.advent.AdventDtos.CalendarDTO;
 import goodshi.ageofquizz.event.advent.AdventDtos.DayDTO;
 import goodshi.ageofquizz.event.advent.AdventDtos.DaySummaryDTO;
+import goodshi.ageofquizz.event.advent.AdventDtos.HallOfFameEntryDTO;
 import goodshi.ageofquizz.event.advent.AdventDtos.JokersDTO;
 import goodshi.ageofquizz.event.advent.AdventDtos.LeaderboardEntryDTO;
 import goodshi.ageofquizz.event.advent.AdventDtos.ResultDTO;
+import goodshi.ageofquizz.event.advent.AdventDtos.TitleDTO;
 import goodshi.ageofquizz.entity.Question;
 import goodshi.ageofquizz.entity.Question.QuestionStatus;
 import goodshi.ageofquizz.event.advent.AdventQuestion.Quiz;
@@ -316,7 +318,9 @@ public class AdventService {
 				.filter(r -> !isAdmin((User) r[0]))
 				.map(r -> new Row((User) r[0], ((Number) r[1]).intValue(), ((Number) r[2]).intValue(),
 						(Instant) r[3], r[4] == null ? 0 : ((Number) r[4]).intValue()))
+				// À score égal, le moins de jokers utilisés passe devant
 				.sorted(Comparator.comparingInt(Row::score).reversed()
+						.thenComparingInt(Row::jokersUsed)
 						.thenComparing(Row::lastCorrectAt, Comparator.nullsLast(Comparator.naturalOrder()))
 						.thenComparing(Comparator.comparingInt(Row::answered).reversed()))
 				.toList();
@@ -326,8 +330,8 @@ public class AdventService {
 		Row previous = null;
 		for (int i = 0; i < rows.size(); i++) {
 			Row row = rows.get(i);
-			// Ex aequo : même score atteint au même instant (rare) -> même rang.
-			if (previous == null || previous.score() != row.score()
+			// Ex aequo : même score et mêmes jokers, atteint au même instant (rare) -> même rang.
+			if (previous == null || previous.score() != row.score() || previous.jokersUsed() != row.jokersUsed()
 					|| !Objects.equals(previous.lastCorrectAt(), row.lastCorrectAt())) {
 				rank = i + 1;
 			}
@@ -335,9 +339,41 @@ public class AdventService {
 			User user = row.user();
 			Long profileId = user.getUserProfile() == null ? null : user.getUserProfile().getId();
 			result.add(new LeaderboardEntryDTO(rank, user.getId(), profileId, PlayerNames.displayName(user),
-					row.score(), row.answered(), row.jokersUsed(), me != null && Objects.equals(me.getId(), user.getId())));
+					row.score(), row.answered(), row.jokersUsed(), me != null && Objects.equals(me.getId(), user.getId()),
+					row.score() >= AdventQuestions.DAYS ? title(year()) : null));
 		}
 		return result;
+	}
+
+	/* ======================= Récompense 24/24 ======================= */
+
+	/** Titre des joueurs ayant réussi toutes les cases d'une année (jokers compris). */
+	public static String title(int year) {
+		return "Maître de l'Avent " + year;
+	}
+
+	/** Tous les 24/24, année la plus récente d'abord, puis par ordre d'arrivée. */
+	public List<HallOfFameEntryDTO> getHallOfFame() {
+		return answerRepository.perfectScores(AdventQuestions.DAYS).stream()
+				.filter(r -> !isAdmin((User) r[1]))
+				.map(r -> {
+					int year = ((Number) r[0]).intValue();
+					User user = (User) r[1];
+					Long profileId = user.getUserProfile() == null ? null : user.getUserProfile().getId();
+					return new HallOfFameEntryDTO(year, user.getId(), profileId, PlayerNames.displayName(user),
+							title(year), (Instant) r[2]);
+				})
+				.sorted(Comparator.comparingInt(HallOfFameEntryDTO::year).reversed()
+						.thenComparing(HallOfFameEntryDTO::completedAt, Comparator.nullsLast(Comparator.naturalOrder())))
+				.toList();
+	}
+
+	/** Titres gagnés par un profil, le plus récent d'abord. */
+	public List<TitleDTO> getTitles(Long userProfileId) {
+		return getHallOfFame().stream()
+				.filter(e -> Objects.equals(e.userProfileId(), userProfileId))
+				.map(e -> new TitleDTO(e.year(), e.title()))
+				.toList();
 	}
 
 	/* ======================= Outils ======================= */

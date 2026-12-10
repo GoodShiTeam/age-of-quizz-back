@@ -66,8 +66,9 @@ public class SecurityConfig {
 						.requestMatchers("/error").permitAll()
 						// Profils publics : visibles sans être connecté
 						.requestMatchers(HttpMethod.GET, "/users/profile/**", "/leaderboard", "/questions/authors").permitAll()
-						// Calendrier de l'avent : grille et classement visibles sans être connecté
-						.requestMatchers(HttpMethod.GET, "/events/advent", "/events/advent/leaderboard").permitAll()
+						// Calendrier de l'avent : grille, classement et Hall of Fame visibles sans être connecté
+						.requestMatchers(HttpMethod.GET, "/events/advent", "/events/advent/leaderboard",
+								"/events/advent/hall-of-fame", "/events/advent/titles/*").permitAll()
 						.requestMatchers("/login", "/register", "/ws/**", "/users/forgot-password",
 								"/users/verify-email", "/users/reset-password", "/questions/quizz",
 								"questions/submit-answers", "/multiplayer/**", "/daily-riddle", "/daily-riddle/guess")

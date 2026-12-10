@@ -44,4 +44,17 @@ public interface AdventAnswerRepository extends JpaRepository<AdventAnswer, Long
 			    GROUP BY a.user
 			""")
 	List<Object[]> scoresByUser(@Param("year") int year);
+
+	/**
+	 * Toutes années confondues, joueurs ayant au moins {@code days} bonnes
+	 * réponses : [année, user, instant de la dernière bonne réponse].
+	 */
+	@Query("""
+			    SELECT a.year, a.user, MAX(a.answeredAt)
+			    FROM AdventAnswer a
+			    WHERE a.correct = true
+			    GROUP BY a.year, a.user
+			    HAVING COUNT(a) >= :days
+			""")
+	List<Object[]> perfectScores(@Param("days") long days);
 }

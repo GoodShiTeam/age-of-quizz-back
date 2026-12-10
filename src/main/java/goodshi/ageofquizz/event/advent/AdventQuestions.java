@@ -110,7 +110,7 @@ public final class AdventQuestions {
 					NamePair.of("Wu", "Archer de feu"),
 					NamePair.of("Wei", "Cavalier tigre"),
 					NamePair.of("Jurchens", "Pagode de fer"),
-					NamePair.of("Danois", "Troupe du foyer")),
+					NamePair.of("Danois", "Jomsviking")),
 					null),
 
 			// ±20 %, réussie avec au moins 8 valeurs justes sur 10.

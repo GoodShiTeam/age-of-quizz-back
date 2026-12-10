@@ -17,8 +17,10 @@ import goodshi.ageofquizz.entity.User;
 import goodshi.ageofquizz.event.advent.AdventDtos.AnswerRequest;
 import goodshi.ageofquizz.event.advent.AdventDtos.CalendarDTO;
 import goodshi.ageofquizz.event.advent.AdventDtos.DayDTO;
+import goodshi.ageofquizz.event.advent.AdventDtos.HallOfFameEntryDTO;
 import goodshi.ageofquizz.event.advent.AdventDtos.LeaderboardEntryDTO;
 import goodshi.ageofquizz.event.advent.AdventDtos.ResultDTO;
+import goodshi.ageofquizz.event.advent.AdventDtos.TitleDTO;
 import goodshi.ageofquizz.event.advent.AdventService.AdventException;
 import goodshi.ageofquizz.service.AuthenticationFacade;
 
@@ -46,6 +48,18 @@ public class AdventController {
 	@GetMapping("/leaderboard")
 	public ResponseEntity<List<LeaderboardEntryDTO>> getLeaderboard() {
 		return ResponseEntity.ok(adventService.getLeaderboard(authenticationFacade.getAuthenticatedUser()));
+	}
+
+	/** Joueurs ayant réussi les 24 cases, toutes années confondues. */
+	@GetMapping("/hall-of-fame")
+	public ResponseEntity<List<HallOfFameEntryDTO>> getHallOfFame() {
+		return ResponseEntity.ok(adventService.getHallOfFame());
+	}
+
+	/** Titres « Maître de l'Avent » d'un profil (page profil). */
+	@GetMapping("/titles/{userProfileId}")
+	public ResponseEntity<List<TitleDTO>> getTitles(@PathVariable Long userProfileId) {
+		return ResponseEntity.ok(adventService.getTitles(userProfileId));
 	}
 
 	@GetMapping("/days/{day}")

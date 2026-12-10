@@ -1,5 +1,6 @@
 package goodshi.ageofquizz.event.advent;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -78,7 +79,17 @@ public final class AdventDtos {
 	public record AnswerRequest(String answer, boolean useJoker) {
 	}
 
+	/** {@code title} : « Maître de l'Avent AAAA » pour un 24/24, sinon null. */
 	public record LeaderboardEntryDTO(int rank, Long userId, Long userProfileId, String username, int score,
-			int answeredCount, int jokersUsed, boolean me) {
+			int answeredCount, int jokersUsed, boolean me, String title) {
+	}
+
+	/** Joueur ayant réussi toutes les cases d'une année ; {@code completedAt} : sa dernière bonne réponse. */
+	public record HallOfFameEntryDTO(int year, Long userId, Long userProfileId, String username, String title,
+			Instant completedAt) {
+	}
+
+	/** Titre gagné par un profil (affiché avec le badge). */
+	public record TitleDTO(int year, String title) {
 	}
 }
