@@ -69,6 +69,8 @@ public class SecurityConfig {
 						// Calendrier de l'avent : grille, classement et Hall of Fame visibles sans être connecté
 						.requestMatchers(HttpMethod.GET, "/events/advent", "/events/advent/leaderboard",
 								"/events/advent/hall-of-fame", "/events/advent/titles/*").permitAll()
+						// Classement de l'énigme du jour, visible sans être connecté
+						.requestMatchers(HttpMethod.GET, "/daily-riddle/ranking").permitAll()
 						.requestMatchers("/login", "/register", "/ws/**", "/users/forgot-password",
 								"/users/verify-email", "/users/reset-password", "/questions/quizz",
 								"questions/submit-answers", "/multiplayer/**", "/daily-riddle", "/daily-riddle/guess")

@@ -65,8 +65,18 @@ public class Question {
 	@Column(name = "created_at")
 	private LocalDateTime createdAt;
 
+	/** Mis à jour par un trigger MySQL à chaque UPDATE, changement de statut compris. */
 	@Column(name = "modified_at")
 	private LocalDateTime modifiedAt;
+
+	/** Dernière modification du contenu (pas d'une relecture) : par qui... */
+	@ManyToOne
+	@JoinColumn(name = "edited_by", referencedColumnName = "id")
+	private User editedBy;
+
+	/** ... et quand. */
+	@Column(name = "edited_at")
+	private LocalDateTime editedAt;
 
 	/*
 	 * ======================= Constructeurs =======================
@@ -219,6 +229,22 @@ public class Question {
 
 	public void setModifiedAt(LocalDateTime modifiedAt) {
 		this.modifiedAt = modifiedAt;
+	}
+
+	public User getEditedBy() {
+		return editedBy;
+	}
+
+	public void setEditedBy(User editedBy) {
+		this.editedBy = editedBy;
+	}
+
+	public LocalDateTime getEditedAt() {
+		return editedAt;
+	}
+
+	public void setEditedAt(LocalDateTime editedAt) {
+		this.editedAt = editedAt;
 	}
 
 	public String getExplication() {

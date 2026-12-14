@@ -38,6 +38,7 @@ public interface QuestionRepository extends JpaRepository<Question, Integer>, Jp
 	@Query("""
 			    SELECT q FROM Question q
 			    LEFT JOIN FETCH q.author
+			    LEFT JOIN FETCH q.editedBy
 			""")
 	List<Question> findAllWithAnswersAndAuthor();
 

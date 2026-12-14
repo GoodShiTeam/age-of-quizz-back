@@ -1,5 +1,6 @@
 package goodshi.ageofquizz.service;
 
+import java.time.LocalDateTime;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -134,6 +135,8 @@ public class QuestionService {
 		updatedQuestion.setLibelle(request.getLibelle());
 		updatedQuestion.setType(request.getType());
 		updatedQuestion.setStatus(QuestionStatus.CREATED_REVIEW);
+		updatedQuestion.setEditedBy(author);
+		updatedQuestion.setEditedAt(LocalDateTime.now());
 
 		Question saved = questionRepository.save(updatedQuestion);
 		// Un relecteur qui corrige la question traite du même coup ses signalements.
@@ -172,7 +175,7 @@ public class QuestionService {
 		List<QuestionTheme> excludedThemes = filter.getExcludedThemes() == null
 				|| filter.getExcludedThemes().isEmpty() ? null : filter.getExcludedThemes();
 
-		Specification<Question> spec = Specification.where(QuestionSpecification.hasTheme(filter.getTheme()))
+		Specification<Question> spec = Specification.where(QuestionSpecification.hasAnyOfThemes(filter.getThemes()))
 				.and(QuestionSpecification.hasNoneOfThemes(excludedThemes))
 				.and(QuestionSpecification.hasCivilisation(filter.getCivilisation()))
 				.and(QuestionSpecification.hasAuthor(filter.getAuthorUsername()))

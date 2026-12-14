@@ -24,6 +24,7 @@ import goodshi.ageofquizz.dto.DailyRiddleEntryRequestDTO;
 import goodshi.ageofquizz.dto.DailyRiddleGuessRequest;
 import goodshi.ageofquizz.dto.DailyRiddleGuessResponse;
 import goodshi.ageofquizz.dto.DailyRiddleImportResultDTO;
+import goodshi.ageofquizz.dto.DailyRiddleRankingDTO;
 import goodshi.ageofquizz.dto.DailyRiddleStatsDTO;
 import goodshi.ageofquizz.entity.User;
 import goodshi.ageofquizz.service.AuthenticationFacade;
@@ -47,6 +48,12 @@ public class DailyRiddleController {
 	@GetMapping
 	public ResponseEntity<DailyRiddleDTO> getDailyRiddle(@RequestParam(defaultValue = "1") int revealed) {
 		return ResponseEntity.ok(dailyRiddleService.getRiddle(revealed, authenticationFacade.getAuthenticatedUser()));
+	}
+
+	/** Public : classement des gagnants de l'énigme du jour. */
+	@GetMapping("/ranking")
+	public ResponseEntity<DailyRiddleRankingDTO> getRanking() {
+		return ResponseEntity.ok(dailyRiddleService.getRanking());
 	}
 
 	@GetMapping("/stats")

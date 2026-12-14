@@ -53,6 +53,13 @@ public class DailyRiddleResult {
 	@Column(name = "updated_at", nullable = false)
 	private Instant updatedAt;
 
+	/**
+	 * Première ouverture de l'énigme du jour par le joueur : départ du chrono du
+	 * classement. Null pour les parties antérieures à ce suivi.
+	 */
+	@Column(name = "started_at")
+	private Instant startedAt;
+
 	public DailyRiddleResult() {
 	}
 
@@ -60,6 +67,7 @@ public class DailyRiddleResult {
 		this.user = user;
 		this.date = date;
 		this.updatedAt = Instant.now();
+		this.startedAt = this.updatedAt;
 	}
 
 	public void addGuess(String guess, Status newStatus) {
@@ -94,5 +102,9 @@ public class DailyRiddleResult {
 
 	public Instant getUpdatedAt() {
 		return updatedAt;
+	}
+
+	public Instant getStartedAt() {
+		return startedAt;
 	}
 }

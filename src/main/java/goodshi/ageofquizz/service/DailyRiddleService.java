@@ -3,14 +3,17 @@ package goodshi.ageofquizz.service;
 import java.security.SecureRandom;
 import java.text.Collator;
 import java.text.Normalizer;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
 import java.util.function.Function;
@@ -24,12 +27,14 @@ import org.springframework.transaction.support.TransactionTemplate;
 import goodshi.ageofquizz.dto.DailyRiddleDTO;
 import goodshi.ageofquizz.dto.DailyRiddleGuessResponse;
 import goodshi.ageofquizz.dto.DailyRiddleProgressDTO;
+import goodshi.ageofquizz.dto.DailyRiddleRankingDTO;
 import goodshi.ageofquizz.dto.DailyRiddleStatsDTO;
 import goodshi.ageofquizz.entity.DailyRiddleEntry;
 import goodshi.ageofquizz.entity.DailyRiddleResult;
 import goodshi.ageofquizz.entity.DailyRiddleResult.Status;
 import goodshi.ageofquizz.entity.DailyRiddleSchedule;
 import goodshi.ageofquizz.entity.User;
+import goodshi.ageofquizz.entity.UserProfile;
 import goodshi.ageofquizz.exception.ResourceNotFoundException;
 import goodshi.ageofquizz.model.DailyRiddleData.Hint;
 import goodshi.ageofquizz.model.DailyRiddleData.TargetType;
@@ -57,6 +62,7 @@ public class DailyRiddleService {
 
 	private static final ZoneId ZONE = ZoneId.of("Europe/Paris");
 	private static final LocalDate FIRST_DAY = LocalDate.of(2026, 10, 27);
+	private static final int RANKING_SIZE = 50;
 
 	private final DailyRiddleEntryRepository entryRepository;
 	private final DailyRiddleScheduleRepository scheduleRepository;
@@ -81,11 +87,17 @@ public class DailyRiddleService {
 	public DailyRiddleDTO getRiddle(int revealedHints, User user) {
 		LocalDate date = today();
 		ensureScheduled(date);
+		if (user != null) {
+			markStarted(user, date);
+		}
 		return transactionTemplate.execute(status -> {
 			DailyRiddleEntry entry = scheduleRepository.getReferenceById(date).getEntry();
 			List<Hint> hints = hintsOf(entry);
+			// Partie seulement ouverte (aucune proposition) : pas de progression à
+			// renvoyer, le client peut rejouer une partie commencée en anonyme.
 			DailyRiddleResult result = user == null ? null
-					: resultRepository.findByUserAndDate(user, date).orElse(null);
+					: resultRepository.findByUserAndDate(user, date).filter(r -> !r.getGuesses().isEmpty())
+							.orElse(null);
 
 			int count;
 			DailyRiddleProgressDTO progress = null;
@@ -169,7 +181,8 @@ public class DailyRiddleService {
 
 		for (DailyRiddleResult result : results) {
 			boolean ongoingToday = !result.isFinished() && result.getDate().equals(date);
-			if (ongoingToday) {
+			// Énigme ouverte sans aucune proposition : pas une partie jouée.
+			if (ongoingToday || result.getGuesses().isEmpty()) {
 				continue;
 			}
 			played++;
@@ -187,6 +200,61 @@ public class DailyRiddleService {
 		}
 		int currentStreak = lastWon != null && !lastWon.isBefore(date.minusDays(1)) ? run : 0;
 		return new DailyRiddleStatsDTO(played, won, currentStreak, maxStreak, distribution);
+	}
+
+	/**
+	 * Classement de l'énigme du jour : les gagnants, par nombre d'indices
+	 * utilisés, puis par durée de résolution (durée inconnue en dernier), puis
+	 * par heure de la bonne réponse.
+	 */
+	public DailyRiddleRankingDTO getRanking() {
+		LocalDate date = today();
+		ensureScheduled(date);
+		return transactionTemplate.execute(status -> {
+			int totalHints = scheduleRepository.getReferenceById(date).getEntry().getHints().size();
+			List<Winner> winners = resultRepository.findByDateAndStatusWithProfile(date, Status.WON).stream()
+					.filter(r -> r.getUser().getUserProfile() != null)
+					.map(r -> new Winner(r, Math.max(1, Math.min(r.getGuesses().size(), totalHints)),
+							r.getStartedAt() == null ? null
+									: Math.max(0, Duration.between(r.getStartedAt(), r.getUpdatedAt()).toSeconds())))
+					.sorted(Comparator.comparingInt(Winner::hints)
+							.thenComparing(Winner::seconds, Comparator.nullsLast(Comparator.<Long>naturalOrder()))
+							.thenComparing(w -> w.result().getUpdatedAt()))
+					.limit(RANKING_SIZE).toList();
+
+			List<DailyRiddleRankingDTO.Entry> entries = new ArrayList<>();
+			for (int i = 0; i < winners.size(); i++) {
+				Winner w = winners.get(i);
+				Winner previous = i > 0 ? winners.get(i - 1) : null;
+				int rank = previous != null && previous.hints() == w.hints()
+						&& Objects.equals(previous.seconds(), w.seconds()) ? entries.get(i - 1).rank() : i + 1;
+				UserProfile profile = w.result().getUser().getUserProfile();
+				entries.add(new DailyRiddleRankingDTO.Entry(rank, profile.getId(), profile.getPseudo(),
+						profile.getAvatar(), w.hints(), w.result().getGuesses().size(), w.seconds()));
+			}
+			return new DailyRiddleRankingDTO(date, numberOf(date), totalHints, entries);
+		});
+	}
+
+	/** Gagnant du jour : indices utilisés et durée de résolution (null si inconnue). */
+	private record Winner(DailyRiddleResult result, int hints, Long seconds) {
+	}
+
+	/**
+	 * Enregistre la première ouverture de l'énigme du jour (départ du chrono du
+	 * classement). Contrainte unique (user, date) : en cas de requêtes
+	 * simultanées, une seule ligne est créée.
+	 */
+	private void markStarted(User user, LocalDate date) {
+		try {
+			transactionTemplate.executeWithoutResult(status -> {
+				if (resultRepository.findByUserAndDate(user, date).isEmpty()) {
+					resultRepository.save(new DailyRiddleResult(user, date));
+				}
+			});
+		} catch (DataIntegrityViolationException e) {
+			// Créée entre-temps par une autre requête : rien à faire.
+		}
 	}
 
 	/** Un indice au départ, puis un de plus par tentative ratée. */

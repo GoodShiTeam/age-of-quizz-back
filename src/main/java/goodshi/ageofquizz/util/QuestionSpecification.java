@@ -8,8 +8,10 @@ import goodshi.ageofquizz.entity.Question;
 
 public class QuestionSpecification {
 
-	public static Specification<Question> hasTheme(Question.QuestionTheme theme) {
-		return (root, query, cb) -> theme == null ? cb.conjunction() : cb.equal(root.get("theme"), theme);
+	/** Questions de l'un des thèmes donnés ; liste vide ou null = tous les thèmes. */
+	public static Specification<Question> hasAnyOfThemes(List<Question.QuestionTheme> themes) {
+		return (root, query, cb) -> themes == null || themes.isEmpty() ? cb.conjunction()
+				: root.get("theme").in(themes);
 	}
 
 	/** Les questions sans thème ne sont pas écartées. */

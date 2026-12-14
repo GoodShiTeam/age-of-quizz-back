@@ -10,7 +10,8 @@ public class FilterQuestionDTO {
 
 	private QuestionBuilding building;
 	private QuestionCivilisation civilisation;
-	private QuestionTheme theme;
+	/** Thèmes retenus (l'un ou l'autre) ; null ou vide = tous les thèmes. */
+	private List<QuestionTheme> themes;
 	/** Pseudo de l'auteur des questions ; null = tous les auteurs. */
 	private String authorUsername;
 	/** Thèmes à écarter, y compris des questions aléatoires de complément. */
@@ -33,12 +34,22 @@ public class FilterQuestionDTO {
 		this.civilisation = civilisation;
 	}
 
-	public QuestionTheme getTheme() {
-		return theme;
+	public List<QuestionTheme> getThemes() {
+		return themes;
 	}
 
+	public void setThemes(List<QuestionTheme> themes) {
+		this.themes = themes;
+	}
+
+	/**
+	 * Ancien champ à thème unique, encore envoyé par un front pas à jour (cache
+	 * navigateur) : équivaut à une liste d'un seul thème.
+	 */
 	public void setTheme(QuestionTheme theme) {
-		this.theme = theme;
+		if (theme != null && (themes == null || themes.isEmpty())) {
+			this.themes = List.of(theme);
+		}
 	}
 
 	public String getAuthorUsername() {

@@ -1,6 +1,7 @@
 package goodshi.ageofquizz.model;
 
 import java.util.List;
+import java.util.Objects;
 
 import goodshi.ageofquizz.dto.FilterQuestionDTO;
 import goodshi.ageofquizz.entity.Question.QuestionBuilding;
@@ -22,7 +23,8 @@ public class RoomSettings {
 	private int numberOfQuestions = 5;
 	/** Durée d'une question, en secondes. */
 	private int questionDuration = 15;
-	private QuestionTheme theme;
+	/** Thèmes retenus (l'un ou l'autre) ; null ou vide = tous les thèmes. */
+	private List<QuestionTheme> themes;
 	private QuestionCivilisation civilisation;
 	private QuestionBuilding building;
 	/** Pseudo de l'auteur des questions ; null = tous les auteurs. */
@@ -39,15 +41,19 @@ public class RoomSettings {
 		numberOfQuestions = Math.max(MIN_QUESTIONS, Math.min(MAX_QUESTIONS, numberOfQuestions));
 		questionDuration = Math.max(MIN_DURATION, Math.min(MAX_DURATION, questionDuration));
 		// Un thème à la fois choisi et exclu n'a pas de sens : l'exclusion l'emporte.
-		if (theme != null && excludedThemes != null && excludedThemes.contains(theme)) {
-			theme = null;
+		if (themes != null) {
+			themes = themes.stream().filter(Objects::nonNull)
+					.filter(t -> excludedThemes == null || !excludedThemes.contains(t)).distinct().toList();
+			if (themes.isEmpty()) {
+				themes = null;
+			}
 		}
 	}
 
 	public FilterQuestionDTO toFilter() {
 		FilterQuestionDTO filter = new FilterQuestionDTO();
 		filter.setNumberOfQuestions(numberOfQuestions);
-		filter.setTheme(theme);
+		filter.setThemes(themes);
 		filter.setCivilisation(civilisation);
 		filter.setBuilding(building);
 		filter.setAuthorUsername(authorUsername);
@@ -71,12 +77,22 @@ public class RoomSettings {
 		this.questionDuration = questionDuration;
 	}
 
-	public QuestionTheme getTheme() {
-		return theme;
+	public List<QuestionTheme> getThemes() {
+		return themes;
 	}
 
+	public void setThemes(List<QuestionTheme> themes) {
+		this.themes = themes;
+	}
+
+	/**
+	 * Ancien champ à thème unique, encore envoyé par un front pas à jour (cache
+	 * navigateur) : équivaut à une liste d'un seul thème.
+	 */
 	public void setTheme(QuestionTheme theme) {
-		this.theme = theme;
+		if (theme != null && (themes == null || themes.isEmpty())) {
+			this.themes = List.of(theme);
+		}
 	}
 
 	public QuestionCivilisation getCivilisation() {
